@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sleep Quality Prediction</title>
+  <style>
+    :root {
+      --bg: #0f1226;
+      --bg-soft: #171a35;
+      --card: #1e2148;
+      --accent: #6c63ff;
+      --accent-2: #9b8cff;
+      --text: #eef1ff;
+      --text-dim: #bfc6ff;
+      --ok: #28c76f;
+      --good: #ffd166;
+      --fair: #f4a261;
+      --bad: #ef476f;
+      --shadow: 0 10px 25px rgba(0,0,0,0.35), 0 6px 10px rgba(0,0,0,0.25);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 10px;
+      --focus-ring: 0 0 0 3px rgba(108,99,255,0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 75% -10%, #2a2f66 0%, transparent 60%),
+                  radial-gradient(800px 500px at -10% 20%, #43348a 0%, transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .container {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 1100px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)) , var(--card);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(6px);
+      transform: translateY(0);
+      transition: transform 300ms ease, box-shadow 300ms ease;
+    }
+    .card:hover { transform: translateY(-2px); }
+
+    .header {
+      padding: 22px 24px;
+      background: linear-gradient(90deg, rgba(108,99,255,0.25), rgba(155,140,255,0.12));
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .title {
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .subtitle { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
+
+    .content { padding: 20px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .col-4 { grid-column: span 4; }
+    .col-6 { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+
+    @media (max-width: 900px) {
+      .col-4 { grid-column: span 6; }
+      .col-6 { grid-column: span 12; }
+    }
+    @media (max-width: 640px) {
+      .grid { gap: 12px; }
+      .col-4, .col-6, .col-12 { grid-column: span 12; }
+      .header { padding: 18px; }
+      .content { padding: 16px; }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-md);
+      padding: 12px 12px 10px;
+    }
+
+    label { font-weight: 600; font-size: 0.95rem; }
+    .hint { color: var(--text-dim); font-size: 0.8rem; }
+    .unit { color: var(--text-dim); font-size: 0.85rem; margin-left: 6px; }
+
+    input[type="text"], input[type="number"], select, datalist, .range-wrap {
+      width: 100%;
+      background: rgba(0,0,0,0.15);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: var(--radius-sm);
+      padding: 12px 12px;
+      outline: none;
+      transition: box-shadow 200ms ease, border-color 200ms ease;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: var(--focus-ring);
+    }
+
+    .range-wrap { padding: 8px 12px; }
+    .range-row { display: flex; align-items: center; gap: 10px; }
+    input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .range-value { min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    button {
+      appearance: none;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 200ms ease, background 200ms ease, color 200ms ease;
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      color: white;
+      box-shadow: 0 8px 20px rgba(108,99,255,0.35);
+    }
+    .btn-primary:disabled {
+      filter: grayscale(0.3) brightness(0.85);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    button:active { transform: translateY(1px); }
+
+    .result {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      display: none;
+    }
+    .result.show { display: block; }
+    .score {
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin: 0 0 6px 0;
+    }
+    .badge { font-weight: 800; padding: 4px 10px; border-radius: 999px; display: inline-block; }
+    .score-excellent { color: var(--ok); background: rgba(40,199,111,0.15); border: 1px solid rgba(40,199,111,0.35); }
+    .score-good { color: #9a7b00; background: rgba(255,209,102,0.18); border: 1px solid rgba(255,209,102,0.42); }
+    .score-fair { color: #8a4b21; background: rgba(244,162,97,0.18); border: 1px solid rgba(244,162,97,0.42); }
+    .score-poor { color: #8a1d34; background: rgba(239,71,111,0.15); border: 1px solid rgba(239,71,111,0.42); }
+
+    .tips { margin-top: 10px; color: var(--text-dim); }
+    .tips ul { margin: 8px 0 0; padding-left: 18px; }
+
+    .error { color: #ff6b8b; font-weight: 700; }
+
+    .loading {
+      display: inline-flex; align-items: center; gap: 10px; margin-left: 8px; opacity: 0; pointer-events: none; transition: opacity 200ms ease;
+    }
+    .loading.show { opacity: 1; }
+    .spinner {
+      width: 18px; height: 18px; border: 3px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <main class="card" id="card">
+      <div class="header">
+        <div>
+          <h1 class="title">Sleep Quality Prediction</h1>
+          <p class="subtitle">Enter your daily metrics to estimate your sleep quality score</p>
+        </div>
+        <div aria-live="polite" class="loading" id="loading">
+          <div class="spinner"></div>
+          <span>Predicting…</span>
+        </div>
+      </div>
+
+      <div class="content">
+        <form id="sleepForm" novalidate>
+          <div class="grid">
+            <div class="field col-4">
+              <label for="gender">Gender</label>
+              <select id="gender" required>
+                <option value="" disabled selected>Select…</option>
+                <option>Male</option>
+                <option>Female</option>
+              </select>
+            </div>
+
+            <div class="field col-4">
+              <label for="age">Age <span class="unit">years</span></label>
+              <input id="age" type="number" inputmode="numeric" min="18" max="100" placeholder="18-100" required />
+              <small class="hint">18 to 100</small>
+            </div>
+
+            <div class="field col-4">
+              <label for="occupation">Occupation</label>
+              <input id="occupation" list="occupationList" placeholder="Start typing…" required />
+              <datalist id="occupationList">
+                <option value="Software Engineer"></option>
+                <option value="Doctor"></option>
+                <option value="Nurse"></option>
+                <option value="Teacher"></option>
+                <option value="Engineer"></option>
+                <option value="Accountant"></option>
+                <option value="Salesperson"></option>
+                <option value="Lawyer"></option>
+                <option value="Manager"></option>
+                <option value="Scientist"></option>
+              </datalist>
+            </div>
+
+            <div class="field col-4">
+              <label for="sleepDuration">Sleep Duration <span class="unit">hours</span></label>
+              <input id="sleepDuration" type="number" inputmode="decimal" step="0.1" min="4" max="12" placeholder="4.0-12.0" required />
+              <small class="hint">Recommended: 7-9 hours</small>
+            </div>
+
+            <div class="field col-4">
+              <label for="activity">Physical Activity Level <span class="unit">0-100</span></label>
+              <div class="range-wrap">
+                <div class="range-row">
+                  <input id="activity" type="range" min="0" max="100" step="1" value="50" />
+                  <div class="range-value" id="activityVal">50</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field col-4">
+              <label for="stress">Stress Level <span class="unit">1-10</span></label>
+              <div class="range-wrap">
+                <div class="range-row">
+                  <input id="stress" type="range" min="1" max="10" step="1" value="5" />
+                  <div class="range-value" id="stressVal">5</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field col-4">
+              <label for="bmi">BMI Category</label>
+              <select id="bmi" required>
+                <option value="" disabled selected>Select…</option>
+                <option>Normal</option>
+                <option>Overweight</option>
+                <option>Obese</option>
+              </select>
+            </div>
+
+            <div class="field col-4">
+              <label for="systolic">Systolic BP <span class="unit">mmHg</span></label>
+              <input id="systolic" type="number" inputmode="numeric" min="90" max="200" placeholder="90-200" required />
+            </div>
+
+            <div class="field col-4">
+              <label for="diastolic">Diastolic BP <span class="unit">mmHg</span></label>
+              <input id="diastolic" type="number" inputmode="numeric" min="60" max="130" placeholder="60-130" required />
+            </div>
+
+            <div class="field col-4">
+              <label for="heartRate">Heart Rate <span class="unit">bpm</span></label>
+              <input id="heartRate" type="number" inputmode="numeric" min="40" max="120" placeholder="40-120" required />
+            </div>
+
+            <div class="field col-6">
+              <label for="dailySteps">Daily Steps <span class="unit">steps</span></label>
+              <input id="dailySteps" type="number" inputmode="numeric" min="0" max="20000" step="100" placeholder="0-20000" required />
+              <small class="hint">Aim for 7,000–10,000 steps/day</small>
+            </div>
+
+            <div class="col-12 actions">
+              <button type="submit" class="btn-primary" id="submitBtn">Predict Sleep Quality</button>
+              <button type="button" class="btn-secondary" id="clearBtn">Clear</button>
+              <div id="formError" class="error" role="alert" aria-live="polite"></div>
+            </div>
+
+            <div id="result" class="result col-12" aria-live="polite">
+              <div class="score" id="scoreText">—</div>
+              <div id="scoreBadge" class="badge">Waiting for input…</div>
+              <div class="tips" id="tips"></div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById('sleepForm');
+    const loading = document.getElementById('loading');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const formError = document.getElementById('formError');
+    const result = document.getElementById('result');
+    const scoreText = document.getElementById('scoreText');
+    const scoreBadge = document.getElementById('scoreBadge');
+    const tips = document.getElementById('tips');
+    const activity = document.getElementById('activity');
+    const activityVal = document.getElementById('activityVal');
+    const stress = document.getElementById('stress');
+    const stressVal = document.getElementById('stressVal');
+
+    function updateRangeDisplays() {
+      activityVal.textContent = String(activity.value);
+      stressVal.textContent = String(stress.value);
+    }
+    activity.addEventListener('input', updateRangeDisplays);
+    stress.addEventListener('input', updateRangeDisplays);
+    updateRangeDisplays();
+
+    function classifyScore(score) {
+      if (score >= 8) return { label: 'Excellent', cls: 'score-excellent' };
+      if (score >= 6) return { label: 'Good', cls: 'score-good' };
+      if (score >= 4) return { label: 'Fair', cls: 'score-fair' };
+      return { label: 'Poor', cls: 'score-poor' };
+    }
+
+    function getTips(score) {
+      if (score >= 8) {
+        return [
+          'Maintain a consistent sleep schedule.',
+          'Keep your bedroom cool, dark, and quiet.',
+          'Continue balanced activity and light evening routines.'
+        ];
+      }
+      if (score >= 6) {
+        return [
+          'Wind down 60 minutes before bed (no screens, gentle reading).',
+          'Aim for 7–9 hours of sleep.',
+          'Light exercise most days of the week.'
+        ];
+      }
+      if (score >= 4) {
+        return [
+          'Try relaxation techniques (breathing, stretching) before bed.',
+          'Reduce caffeine after midday.',
+          'Keep a sleep diary to spot patterns.'
+        ];
+      }
+      return [
+        'Establish regular bed and wake times daily.',
+        'Limit naps to under 30 minutes and before 3pm.',
+        'Consider consulting a healthcare professional if poor sleep persists.'
+      ];
+    }
+
+    function setLoading(isLoading) {
+      if (isLoading) {
+        loading.classList.add('show');
+        submitBtn.disabled = true;
+      } else {
+        loading.classList.remove('show');
+        submitBtn.disabled = false;
+      }
+    }
+
+    function validate() {
+      formError.textContent = '';
+      const requiredIds = ['gender','age','occupation','sleepDuration','bmi','systolic','diastolic','heartRate','dailySteps'];
+      for (const id of requiredIds) {
+        const el = document.getElementById(id);
+        if (!el.value) {
+          formError.textContent = 'Please complete all required fields.';
+          return false;
+        }
+      }
+      const age = Number(document.getElementById('age').value);
+      if (age < 18 || age > 100) { formError.textContent = 'Age must be between 18 and 100.'; return false; }
+      const sd = Number(document.getElementById('sleepDuration').value);
+      if (sd < 4 || sd > 12) { formError.textContent = 'Sleep Duration must be 4–12 hours.'; return false; }
+      const sys = Number(document.getElementById('systolic').value);
+      if (sys < 90 || sys > 200) { formError.textContent = 'Systolic must be 90–200 mmHg.'; return false; }
+      const dia = Number(document.getElementById('diastolic').value);
+      if (dia < 60 || dia > 130) { formError.textContent = 'Diastolic must be 60–130 mmHg.'; return false; }
+      const hr = Number(document.getElementById('heartRate').value);
+      if (hr < 40 || hr > 120) { formError.textContent = 'Heart Rate must be 40–120 bpm.'; return false; }
+      const steps = Number(document.getElementById('dailySteps').value);
+      if (steps < 0 || steps > 20000) { formError.textContent = 'Daily Steps must be 0–20000.'; return false; }
+      return true;
+    }
+
+    function showResult(score) {
+      const { label, cls } = classifyScore(score);
+      scoreText.textContent = `${score.toFixed(2)}`;
+      scoreBadge.textContent = label;
+      scoreBadge.className = `badge ${cls}`;
+      tips.innerHTML = `<ul>${getTips(score).map(t => `<li>${t}</li>`).join('')}</ul>`;
+      result.classList.add('show');
+    }
+
+    function clearResult() {
+      result.classList.remove('show');
+      scoreText.textContent = '—';
+      scoreBadge.textContent = 'Waiting for input…';
+      scoreBadge.className = 'badge';
+      tips.innerHTML = '';
+      formError.textContent = '';
+    }
+
+    clearBtn.addEventListener('click', () => {
+      form.reset();
+      document.getElementById('activity').value = '50';
+      document.getElementById('stress').value = '5';
+      updateRangeDisplays();
+      clearResult();
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearResult();
+      if (!validate()) return;
+      setLoading(true);
+      try {
+        const payload = {
+          Gender: document.getElementById('gender').value,
+          Age: Number(document.getElementById('age').value),
+          Occupation: document.getElementById('occupation').value,
+          Sleep_Duration: Number(document.getElementById('sleepDuration').value),
+          Physical_Activity_Level: Number(document.getElementById('activity').value),
+          Stress_Level: Number(document.getElementById('stress').value),
+          BMI_Category: document.getElementById('bmi').value,
+          Systolic: Number(document.getElementById('systolic').value),
+          Diastolic: Number(document.getElementById('diastolic').value),
+          Heart_Rate: Number(document.getElementById('heartRate').value),
+          Daily_Steps: Number(document.getElementById('dailySteps').value)
+        };
+
+        const res = await fetch('http://127.0.0.1:8000/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          throw new Error(`Server responded ${res.status}`);
+        }
+        const data = await res.json();
+        const score = Number(data.predicted_sleep_quality);
+        if (Number.isNaN(score)) {
+          throw new Error('Invalid response from server.');
+        }
+        showResult(score);
+      } catch (err) {
+        console.error(err);
+        formError.textContent = 'Could not get prediction. Please try again. (If running locally, ensure the API is started and CORS is configured)';
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
